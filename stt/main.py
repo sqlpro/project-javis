@@ -1,0 +1,66 @@
+import asyncio
+import sounddevice as sd
+import uuid
+import os
+
+from stt.mic import MicStreamManager, SAMPLE_RATE
+from stt.aws import TranscribeSession
+
+LANGUAGE_CODE = "ko-KR"
+DEFAULT_DEVICE_INDEX = 1
+
+# 세션 ID 생성 (프로그램 실행 시 한 번)
+SESSION_ID = uuid.uuid4().hex[:8]  # 예: a1b2c3d4
+
+# 로그 디렉토리 지정
+LOG_DIR = "logs"
+os.makedirs(LOG_DIR, exist_ok=True)  # 디렉토리 없으면 생성
+
+def list_input_devices():
+    devices = sd.query_devices()
+    default_input_index = sd.default.device[0]  # (입력, 출력) 튜플에서 입력 인덱스 추출
+
+    input_devices = [d for d in devices if d['max_input_channels'] > 0]
+
+    print("✅ [MIC] 입력에 사용할 소스를 선택하세요. 선택하지 않으시면 기본 마이크가 선택됩니다.\n")
+    for idx, d in enumerate(input_devices):
+        device_index = devices.index(d)
+        is_default = device_index == default_input_index
+        label = f"[{idx}] {d['name']}"
+        if is_default:
+            label += " (기본 입력소스)"
+        print(label)
+
+    return input_devices
+
+
+def prompt_device_index():
+    input_devices = list_input_devices()
+    while True:
+        try:
+            selected = int(input(">> "))
+            if 0 <= selected < len(input_devices):
+                device_name = input_devices[selected]['name']
+                device_index = sd.query_devices().index(next(d for d in sd.query_devices() if d['name'] == device_name))
+                print(f">> '{device_name}' 선택됨 (device index: {device_index})")
+                return device_index
+            else:
+                print("⚠️ 유효한 번호를 입력하세요.")
+        except ValueError:
+            print("⚠️ 숫자를 입력하세요.")
+
+
+# --- 메인 프로세스 ---
+async def main():
+    loop = asyncio.get_running_loop()
+    device_index = prompt_device_index()
+    mic = MicStreamManager(loop, device_index=device_index)
+    session = TranscribeSession(LANGUAGE_CODE, SAMPLE_RATE, mic)
+    await session.run()
+
+
+
+# --- Entry Point ---
+if __name__ == "__main__":
+    asyncio.run(main())
+

@@ -1,0 +1,8 @@
+# Amazon Transcribe Streaming SDK (GitHub에서 직접 설치)
+git+https://github.com/awslabs/amazon-transcribe-streaming-sdk.git@develop
+# 마이크 입력용 오디오 처리
+sounddevice==0.4.6
+numpy==1.26.4
+boto3
+pexpect
+pyyaml
