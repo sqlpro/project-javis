@@ -14,7 +14,9 @@ is_muted = False     # 음성 전달 여부 (뮤트 상태)
 
 # 커맨드 디렉토리에서 모든 명령어 세트 불러오기
 def load_command_sets_from_yaml(filepath: str = "commands.yaml") -> Dict[str, Set[str]]:
-    path = Path(filepath)
+    # 현재 파일의 디렉토리를 기준으로 경로 설정
+    current_dir = Path(__file__).parent
+    path = current_dir / filepath
     if not path.exists():
         print(f"⚠️ 명령어 YAML 파일 '{filepath}'가 존재하지 않습니다.")
         return {}
@@ -63,20 +65,28 @@ def handle_command(text):
     elif "노" in clean_text:
         send_to_q("n")
 
-    # 자비스 호출 (재활성화 및 뮤트 해제)
+    # 개발자 호출 (재활성화 및 뮤트 해제)
     if "자비스" in clean_text or "큐야" in clean_text:
         is_q_active = True
         is_muted = False
-        print(">> 자비스 모드 시작. 이후 음성은 Q Developer CLI로 전달됩니다.")
+        print(">> 비서 모드 시작. 이후 음성은 Q Developer CLI로 전달됩니다.")
         send_to_q("q")
+        send_to_q("""
+        기본룰: 
+        1. 뭔가 실행을 지시하기 전에는 임의로 코드를 생성하거나 파일을 생성하는 등을 하지 말 것. 
+        2. 최대한 질문 범위에 집중해서 답을 하고, 질문에 벗어나는 범위에 대해서는 확장하지 말 것. 
+        3. 굳이 설명할 필요 없는 내용에 대해서는 간단히 '네'라고만 하고 끝낼 것
+        """)
 
-        # "자비스" 뒤에 추가 명령이 있다면 바로 처리
+        # "" 뒤에 추가 명령이 있다면 바로 처리
         extra_command = clean_text.replace("자비스", "", 1).strip()
+        extra_command = extra_command.replace("큐야", "", 1).strip()
+
         if extra_command:
             return send_to_q(extra_command)
         return
 
-    # 자비스 모드 + 뮤트 해제 상태일 때만 Q에 전달
+    # 하이재은 모드 + 뮤트 해제 상태일 때만 Q에 전달
     if is_q_active and not is_muted:
         return send_to_q(text)
 

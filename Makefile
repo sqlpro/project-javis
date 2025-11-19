@@ -1,4 +1,4 @@
-.PHONY: init
+.PHONY: init install clean run restart
 
 init:
 	brew install portaudio
@@ -11,4 +11,7 @@ clean:
 	find . -type d -name "__pycache__" -exec rm -r {} +
 
 run:
-	python3 -m stt.main
+	source .venv/bin/activate && python3 -m app.main
+
+restart:
+	python3 restart.py

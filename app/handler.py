@@ -2,7 +2,7 @@ from amazon_transcribe.handlers import TranscriptResultStreamHandler
 from amazon_transcribe.model import (
     TranscriptResultStream,
 )
-from stt.command import handle_command
+from app.command import handle_command
 
 # --- Event Handler Class ---
 class V2CEventHandler(TranscriptResultStreamHandler):

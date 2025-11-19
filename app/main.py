@@ -2,9 +2,10 @@ import asyncio
 import sounddevice as sd
 import uuid
 import os
+import sys
 
-from stt.mic import MicStreamManager, SAMPLE_RATE
-from stt.aws import TranscribeSession
+from app.mic import MicStreamManager, SAMPLE_RATE
+from app.aws import TranscribeSession
 
 LANGUAGE_CODE = "ko-KR"
 DEFAULT_DEVICE_INDEX = 1
@@ -36,26 +37,52 @@ def list_input_devices():
 
 def prompt_device_index():
     input_devices = list_input_devices()
+    
     while True:
         try:
-            selected = int(input(">> "))
+            sys.stdout.flush()
+            user_input = sys.stdin.readline().strip()
+            
+            if not user_input:
+                continue
+                
+            selected = int(user_input)
+            
             if 0 <= selected < len(input_devices):
                 device_name = input_devices[selected]['name']
-                device_index = sd.query_devices().index(next(d for d in sd.query_devices() if d['name'] == device_name))
-                print(f">> '{device_name}' 선택됨 (device index: {device_index})")
-                return device_index
+                
+                # 전체 디바이스 목록에서 해당 디바이스의 실제 인덱스 찾기
+                all_devices = sd.query_devices()
+                device_index = None
+                for i, device in enumerate(all_devices):
+                    if device['name'] == device_name:
+                        device_index = i
+                        break
+                
+                if device_index is not None:
+                    print(f">> '{device_name}' 선택됨")
+                    return device_index
+                else:
+                    print("⚠️ 디바이스를 찾을 수 없습니다.")
             else:
                 print("⚠️ 유효한 번호를 입력하세요.")
         except ValueError:
             print("⚠️ 숫자를 입력하세요.")
+        except KeyboardInterrupt:
+            print("\n>> 프로그램을 종료합니다.")
+            exit(0)
+        except Exception as e:
+            print(f"⚠️ 오류: {e}")
 
 
 # --- 메인 프로세스 ---
 async def main():
     loop = asyncio.get_running_loop()
     device_index = prompt_device_index()
+    
     mic = MicStreamManager(loop, device_index=device_index)
     session = TranscribeSession(LANGUAGE_CODE, SAMPLE_RATE, mic)
+    
     await session.run()
 
 
