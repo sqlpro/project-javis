@@ -75,10 +75,39 @@ def prompt_device_index():
             print(f"⚠️ 오류: {e}")
 
 
+def prompt_tmux_session():
+    print("\n✅ [TMUX] Q Developer CLI가 실행 중인 tmux 세션명을 입력하세요 (기본값: q):")
+    sys.stdout.flush()
+    
+    while True:
+        try:
+            user_input = sys.stdin.readline().strip()
+            
+            if not user_input:
+                session_name = "q"
+                print(f">> 기본 세션명 '{session_name}' 사용")
+                return session_name
+            
+            session_name = user_input
+            print(f">> tmux 세션 '{session_name}' 선택됨")
+            return session_name
+            
+        except KeyboardInterrupt:
+            print("\n>> 프로그램을 종료합니다.")
+            exit(0)
+        except Exception as e:
+            print(f"⚠️ 오류: {e}")
+
+
 # --- 메인 프로세스 ---
 async def main():
     loop = asyncio.get_running_loop()
     device_index = prompt_device_index()
+    tmux_session = prompt_tmux_session()
+    
+    # command 모듈에 tmux 세션명 설정
+    from app import command
+    command.tmux_session = tmux_session
     
     mic = MicStreamManager(loop, device_index=device_index)
     session = TranscribeSession(LANGUAGE_CODE, SAMPLE_RATE, mic)
